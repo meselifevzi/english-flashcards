@@ -15,38 +15,12 @@ export const useSupabase = () => {
     if (visitorTracked) return;
     visitorTracked = true;
 
-    const today = new Date().toISOString().split('T')[0];
-
     try {
-      const { data: existingRecord, error: selectError } = await supabase
-        .from('daily_visitors')
-        .select('id, visit_count')
-        .eq('visit_date', today)
-        .maybeSingle();
+      const { error: rpcError } = await supabase.rpc('increment_daily_visitor');
 
-      if (selectError) {
+      if (rpcError) {
         visitorTracked = false;
-        console.error('Visitor count query error:', selectError.message || selectError);
-        return;
-      }
-
-      if (existingRecord) {
-        const { error: updateError } = await supabase
-          .from('daily_visitors')
-          .update({ visit_count: existingRecord.visit_count + 1 })
-          .eq('visit_date', today);
-
-        if (updateError) {
-          console.error('Visitor count update error:', updateError.message || updateError);
-        }
-      } else {
-        const { error: insertError } = await supabase
-          .from('daily_visitors')
-          .insert([{ visit_count: 1, visit_date: today }]);
-
-        if (insertError) {
-          console.error('Visitor count insert error:', insertError.message || insertError);
-        }
+        console.error('Visitor count update error:', rpcError.message || rpcError);
       }
     } catch (err) {
       visitorTracked = false;
