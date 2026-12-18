@@ -1,14 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import CardContainer from './components/CardContainer';
-import { useSupabase } from './hooks/useSupabase';
+
+const getInitialDarkMode = () => {
+  try {
+    const saved = localStorage.getItem('english-flashcards-dark-mode');
+    if (saved !== null) {
+      return saved === 'true';
+    }
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+};
 
 const App = () => {
-  const [darkMode, setDarkMode] = useState(false);
-  const { updateVisitorCount } = useSupabase();
-
-  useEffect(() => {
-    updateVisitorCount();
-  }, []);
+  const [darkMode, setDarkMode] = useState(getInitialDarkMode);
 
   useEffect(() => {
     if (darkMode) {
@@ -16,22 +22,34 @@ const App = () => {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    try {
+      localStorage.setItem('english-flashcards-dark-mode', String(darkMode));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
   }, [darkMode]);
 
   return (
-    <div className="min-h-screen bg-background-light dark:bg-background-dark 
-      transition-colors duration-200">
-      <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8">
-        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-6 text-center 
-          text-primary-light dark:text-primary-dark">
-          English Flashcards
-        </h1>
-        <CardContainer darkMode={darkMode} onDarkModeToggle={() => setDarkMode(!darkMode)} />
-        <footer className="text-center mt-8 mb-4 text-sm md:text-base text-secondary-light 
-          dark:text-secondary-dark transition-colors duration-200">
-          Crafted with ✨ by Fevzi
-        </footer>
-      </div>
+    <div className="min-h-screen flex flex-col bg-background-light dark:bg-background-dark transition-colors duration-200">
+      <main className="flex-1 flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 py-4 sm:px-6 md:py-6">
+        <header className="mb-4 md:mb-6 text-center">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-primary-light dark:text-primary-dark">
+            English Flashcards
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-secondary-light dark:text-secondary-dark">
+            Kelimelerin anlamını görmek için bulanık alanların üzerine gelin veya dokunun
+          </p>
+        </header>
+
+        <CardContainer
+          darkMode={darkMode}
+          onDarkModeToggle={() => setDarkMode((prev) => !prev)}
+        />
+      </main>
+
+      <footer className="text-center py-4 px-4 text-sm text-secondary-light dark:text-secondary-dark transition-colors duration-200">
+        Crafted with ✨ by Fevzi
+      </footer>
     </div>
   );
 };

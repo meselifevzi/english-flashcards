@@ -1,125 +1,201 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import LevelBadge from './LevelBadge';
 
-const Card = ({ word, level, pronunciation, meaning, example, example_tr, cardNumber }) => {
-  const [showTranslation, setShowTranslation] = useState(false);
+const SpeakerIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    className="h-5 w-5"
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
 
-  const handleSpeak = (text) => {
+const Card = ({
+  word,
+  level,
+  pronunciation,
+  meaning,
+  example,
+  example_tr,
+  cardNumber,
+}) => {
+  const [showMeaning, setShowMeaning] = useState(false);
+  const [showExampleTranslation, setShowExampleTranslation] = useState(false);
+  const [speakingTarget, setSpeakingTarget] = useState(null);
+
+  // Reset revealed translations and cancel active speech whenever the card changes
+  useEffect(() => {
+    setShowMeaning(false);
+    setShowExampleTranslation(false);
+    setSpeakingTarget(null);
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [word, cardNumber]);
+
+  const handleSpeak = useCallback((text, target) => {
+    if (!text) return;
+
     try {
-      // Web Speech API kontrolü
-      if (!('speechSynthesis' in window)) {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         console.error('Speech synthesis is not supported in this browser');
         return;
       }
 
-      // Mevcut konuşmayı durdur
-      speechSynthesis.cancel();
+      window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      
-      // Ses ayarları
       utterance.lang = 'en-US';
-      utterance.rate = 0.72;  // Konuşma hızı (0.1 to 10)
-      utterance.pitch = 1;   // Ses tonu (0 to 2)
-      utterance.volume = 1;  // Ses seviyesi (0 to 1)
+      utterance.rate = 0.78;
+      utterance.pitch = 1;
+      utterance.volume = 1;
 
-      // Hata yakalama
+      utterance.onstart = () => setSpeakingTarget(target);
+      utterance.onend = () => setSpeakingTarget(null);
       utterance.onerror = (event) => {
-        console.error('Speech synthesis error:', event);
+        setSpeakingTarget(null);
+        if (event?.error !== 'canceled' && event?.error !== 'interrupted') {
+          console.error('Speech synthesis error:', event?.error || event);
+        }
       };
 
-      // Konuşmayı başlat
-      speechSynthesis.speak(utterance);
-
+      window.speechSynthesis.speak(utterance);
     } catch (error) {
-      console.error('Speech synthesis error:', error);
+      setSpeakingTarget(null);
+      console.error('Speech synthesis error:', error?.message || error);
     }
-  };
+  }, []);
 
   return (
-    <div className="bg-card-light dark:bg-card-dark p-4 md:p-6 lg:p-8 rounded-lg 
-      shadow-lg mx-auto relative min-h-[350px] w-full max-w-[500px] 
-      transition-all duration-300 ease-in-out border border-secondary-light/10 
-      dark:border-secondary-dark/10">
-      <div className="absolute top-2 right-2 md:top-4 md:right-4">
+    <article
+      className="bg-card-light dark:bg-card-dark p-5 sm:p-6 md:p-7 rounded-2xl shadow-lg
+        mx-auto w-full max-w-[540px] min-h-[330px] sm:min-h-[350px] flex flex-col justify-between
+        transition-all duration-300 ease-in-out border border-gray-200/80 dark:border-gray-700/80"
+    >
+      {/* Top metadata row: prevents badge from colliding with long words */}
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <span className="text-xs sm:text-sm font-medium text-secondary-light dark:text-secondary-dark">
+          {cardNumber ? `#${cardNumber}` : ''}
+        </span>
         <LevelBadge level={level} />
       </div>
 
-      <div className="text-center mb-4 md:mb-6">
-        <div className="flex items-center justify-center gap-2">
+      {/* Main content */}
+      <div className="flex-1 flex flex-col items-center justify-center text-center">
+        {/* Word + Pronunciation speaker */}
+        <div className="flex items-center justify-center gap-2 max-w-full mb-2">
           <button
-            onClick={() => handleSpeak(word)}
-            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 
-              transition-colors duration-200 text-secondary-light dark:text-secondary-dark
-              hover:text-accent-light dark:hover:text-accent-dark"
-            title="Listen to pronunciation"
+            type="button"
+            onClick={() => handleSpeak(word, 'word')}
+            aria-label={`Telaffuzu dinle: ${word}`}
+            title="Telaffuzu dinle"
+            className={`shrink-0 p-2 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-accent-light dark:focus:ring-accent-dark ${
+              speakingTarget === 'word'
+                ? 'bg-blue-100 dark:bg-blue-900/50 text-accent-light dark:text-accent-dark'
+                : 'text-secondary-light dark:text-secondary-dark hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-light dark:hover:text-accent-dark'
+            }`}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd"/>
-            </svg>  
+            <SpeakerIcon />
           </button>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-primary-light 
-            dark:text-primary-dark tracking-wide transition-colors duration-200">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-primary-light dark:text-primary-dark tracking-tight break-words">
             {word}
           </h2>
+          {/* Invisible spacer matching button width to keep the word visually centered */}
+          <span className="w-9 shrink-0 hidden sm:inline-block" aria-hidden="true" />
         </div>
-      </div>
-      
-      <div className="text-secondary-light dark:text-secondary-dark mb-4 md:mb-6 text-center 
-        transition-colors duration-200">
-        <p className="italic text-base md:text-lg">{pronunciation}</p>
-      </div>
-      
-      <div className="mb-4 md:mb-6 text-center">
-        <p className="text-xl md:text-2xl font-medium leading-relaxed text-primary-light 
-          dark:text-primary-dark transition-colors duration-200
-          blur-[5px] hover:blur-none cursor-pointer
-          transition-all duration-300 ease-in-out pl-5">
-          {meaning}
-        </p>
-      </div>
-      
-      {example && (
-        <div className="mb-8 md:mb-12 text-center relative group">
-          <div className="flex items-center justify-center gap-2">
-            <button
-              onClick={() => handleSpeak(example)}
-              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 
-                transition-colors duration-200 text-secondary-light dark:text-secondary-dark
-                hover:text-accent-light dark:hover:text-accent-dark"
-              title="Listen to pronunciation"
+
+        {/* Phonetic pronunciation */}
+        {pronunciation && (
+          <p className="italic text-sm sm:text-base md:text-lg text-secondary-light dark:text-secondary-dark mb-5">
+            {pronunciation}
+          </p>
+        )}
+
+        {/* Turkish meaning: hover to peek on desktop, click/tap to toggle on any device */}
+        <div className="w-full mb-5">
+          <button
+            type="button"
+            onClick={() => setShowMeaning((prev) => !prev)}
+            aria-pressed={showMeaning}
+            title={showMeaning ? 'Anlamı gizle' : 'Anlamı göster'}
+            className="group w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-800/70
+              border border-gray-200/70 dark:border-gray-700/70
+              hover:border-accent-light/50 dark:hover:border-accent-dark/50
+              transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent-light dark:focus:ring-accent-dark"
+          >
+            <span
+              className={`block text-lg sm:text-xl md:text-2xl font-semibold leading-snug
+                text-primary-light dark:text-primary-dark transition-all duration-300 ease-in-out select-none ${
+                  showMeaning ? 'blur-0' : 'blur-[5px] group-hover:blur-0'
+                }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd"/>
-              </svg>
-            </button>
-            <p className="relative text-secondary-light dark:text-secondary-dark text-base md:text-lg 
-              italic leading-relaxed px-2 md:px-4 cursor-help transition-colors duration-200 
-              hover:text-accent-light dark:hover:text-accent-dark">
-              "{example}"
-              {example_tr && (
-                <span 
-                  translate="no" 
-                  className="absolute left-1/2 transform -translate-x-1/2 bottom-[-5rem] 
-                    w-11/12 md:w-10/12 bg-blue-400/80 dark:bg-blue-500/80 text-white p-2.5 
-                    md:p-3 rounded-lg text-sm md:text-base font-medium shadow-lg 
-                    border border-blue-300 dark:border-blue-400
-                    transition-all duration-300 ease-in-out z-20
-                    blur-[3px] hover:blur-none cursor-pointer"
+              {meaning}
+            </span>
+          </button>
+        </div>
+
+        {/* Example sentence & Turkish translation in normal flow (zero overlap) */}
+        {example && (
+          <div className="w-full pt-4 border-t border-gray-200/80 dark:border-gray-700/80 space-y-3">
+            <div className="flex items-start justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleSpeak(example, 'example')}
+                aria-label="Örnek cümleyi dinle"
+                title="Örnek cümleyi dinle"
+                className={`shrink-0 mt-0.5 p-1.5 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-accent-light dark:focus:ring-accent-dark ${
+                  speakingTarget === 'example'
+                    ? 'bg-blue-100 dark:bg-blue-900/50 text-accent-light dark:text-accent-dark'
+                    : 'text-secondary-light dark:text-secondary-dark hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-light dark:hover:text-accent-dark'
+                }`}
+              >
+                <SpeakerIcon />
+              </button>
+              <p className="text-secondary-light dark:text-secondary-dark text-sm sm:text-base md:text-lg italic leading-relaxed text-left sm:text-center">
+                &ldquo;{example}&rdquo;
+              </p>
+            </div>
+
+            {example_tr && (
+              <button
+                type="button"
+                translate="no"
+                onClick={() => setShowExampleTranslation((prev) => !prev)}
+                aria-pressed={showExampleTranslation}
+                title={showExampleTranslation ? 'Çeviriyi gizle' : 'Çeviriyi göster'}
+                className="group w-full px-3.5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50
+                  border border-blue-200/80 dark:border-blue-800/70
+                  hover:border-blue-400 dark:hover:border-blue-600
+                  transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent-light dark:focus:ring-accent-dark"
+              >
+                <span
+                  className={`block text-sm sm:text-base font-medium leading-relaxed
+                    text-blue-900 dark:text-blue-100 transition-all duration-300 ease-in-out select-none ${
+                      showExampleTranslation ? 'blur-0' : 'blur-[4px] group-hover:blur-0'
+                    }`}
                 >
                   {example_tr}
                 </span>
-              )}
-            </p>
+              </button>
+            )}
           </div>
-        </div>
-      )}
-      
-      <div className="text-right text-secondary-light dark:text-secondary-dark 
-        text-xs md:text-sm transition-colors duration-200">
-        {cardNumber}
+        )}
       </div>
-    </div>
+    </article>
   );
 };
 

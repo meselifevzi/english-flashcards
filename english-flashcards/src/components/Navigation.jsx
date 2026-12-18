@@ -1,29 +1,37 @@
 import React from 'react';
 
-const Navigation = ({ onNext, onPrevious, disableNext, disablePrevious }) => {
+const Navigation = ({
+  onNext,
+  onPrevious,
+  disableNext,
+  disablePrevious,
+  nextLabel = 'Next',
+}) => {
   return (
-    <div className="flex justify-center gap-4 mt-4">
+    <div className="flex items-center justify-center gap-3 sm:gap-4 mt-5">
       <button
+        type="button"
         onClick={onPrevious}
         disabled={disablePrevious}
-        className={`px-4 py-2 rounded-lg transition-all duration-200 ${
-          disablePrevious 
-            ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed' 
-            : 'bg-gradient-to-r from-blue-500 to-indigo-500 dark:from-blue-600 dark:to-indigo-600 text-white hover:from-blue-600 hover:to-indigo-600 dark:hover:from-blue-500 dark:hover:to-indigo-500 hover:shadow-lg active:scale-95'
+        className={`min-w-[118px] px-5 py-2.5 rounded-xl font-medium text-sm sm:text-base transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 dark:focus:ring-offset-background-dark ${
+          disablePrevious
+            ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+            : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 hover:shadow-md active:scale-95'
         }`}
       >
-        Previous
+        ← Previous
       </button>
       <button
+        type="button"
         onClick={onNext}
         disabled={disableNext}
-        className={`px-4 py-2 rounded-lg transition-all duration-200 ${
-          disableNext 
-            ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed' 
-            : 'bg-gradient-to-r from-blue-500 to-indigo-500 dark:from-blue-600 dark:to-indigo-600 text-white hover:from-blue-600 hover:to-indigo-600 dark:hover:from-blue-500 dark:hover:to-indigo-500 hover:shadow-lg active:scale-95'
+        className={`min-w-[118px] px-5 py-2.5 rounded-xl font-medium text-sm sm:text-base transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 dark:focus:ring-offset-background-dark ${
+          disableNext
+            ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+            : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 hover:shadow-md active:scale-95'
         }`}
       >
-        Next
+        {nextLabel}
       </button>
     </div>
   );

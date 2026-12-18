@@ -8,6 +8,7 @@ node_modules/.cache/
 
 # Production
 /build
+/english-flashcards/build
 
 # Environment files
 .env
