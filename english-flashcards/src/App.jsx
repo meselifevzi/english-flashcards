@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import CardContainer from './components/CardContainer';
 
 const getInitialDarkMode = () => {
@@ -50,6 +51,7 @@ const App = () => {
       <footer className="text-center py-4 px-4 text-sm text-secondary-light dark:text-secondary-dark transition-colors duration-200">
         Crafted with ✨ by Fevzi
       </footer>
+      <Analytics />
     </div>
   );
 };

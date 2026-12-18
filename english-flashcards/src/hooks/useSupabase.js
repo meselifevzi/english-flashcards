@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../config/supabase';
 import { fallbackCards } from '../data/fallbackCards';
+import { buildVisitorPayload } from '../utils/visitorAnalytics';
 
 // Module-level guard to prevent duplicate visitor tracking in React StrictMode
 let visitorTracked = false;
@@ -16,15 +17,18 @@ export const useSupabase = () => {
     visitorTracked = true;
 
     try {
-      const { error: rpcError } = await supabase.rpc('increment_daily_visitor');
+      const visitPayload = buildVisitorPayload();
+      const { error: insertError } = await supabase
+        .from('daily_visitor')
+        .insert([visitPayload]);
 
-      if (rpcError) {
+      if (insertError) {
         visitorTracked = false;
-        console.error('Visitor count update error:', rpcError.message || rpcError);
+        console.error('Visitor log insert error:', insertError.message || insertError);
       }
     } catch (err) {
       visitorTracked = false;
-      console.error('Visitor count unexpected error:', err?.message || err);
+      console.error('Visitor log unexpected error:', err?.message || err);
     }
   }, []);
 
